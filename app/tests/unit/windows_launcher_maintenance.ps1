@@ -254,6 +254,53 @@ function Test-RunningApplicationGuards {
     }
 }
 
+function Test-PortLookupFallback {
+    function Get-NetTCPConnection { throw 'TCP connection lookup unavailable in this fixture.' }
+    function netstat.exe {
+        '  TCP    0.0.0.0:445       0.0.0.0:0          LISTENING      4'
+        '  TCP    127.0.0.1:88901   0.0.0.0:0          LISTENING      101'
+        '  TCP    127.0.0.1:18890   127.0.0.1:8890     LISTENING      102'
+        '  TCP    127.0.0.1:8890    127.0.0.1:51000    ESTABLISHED    103'
+        '  TCP    127.0.0.1:8890    0.0.0.0:0          LISTENING      104'
+        '  TCP    [::]:8890         [::]:0             LISTENING      104'
+        '  TCP    [::1]:8890        [::]:0             IN ASCOLTO     105'
+    }
+
+    Assert-Throws { Get-PortProcessIds 0 } 'Port'
+    $owners = @(Get-PortProcessIds 8890)
+    Assert-Condition (($owners -join ',') -eq '104,105') "Unexpected listener PIDs: $($owners -join ',')."
+}
+
+function Test-MaintenanceWithoutPortConfiguration {
+    Reset-Fixture
+    Remove-Item -LiteralPath $script:envFile
+    $env:FASTAPI_PORT = $null
+    $env:UI_PORT = $null
+    $ownedApplication = $false
+
+    function Get-ApplicationProcessRecords {
+        if ($ownedApplication) { [pscustomobject]@{ ProcessId = 98765 } }
+    }
+
+    $logFile = Join-Path $script:DataRoot 'logs\fixture.log'
+    New-FixtureFile $logFile 'log'
+    $script:LauncherInteractive = $true
+    Invoke-MaintenanceAction 'Logs'
+    Assert-Condition (-not (Test-Path -LiteralPath $logFile)) 'Missing settings prevented log removal.'
+    Assert-Condition (-not (Test-Path -LiteralPath $script:envFile)) 'Log removal recreated missing settings.'
+
+    New-FixtureFile $logFile 'log'
+    $ownedApplication = $true
+    Assert-Throws { Invoke-MaintenanceAction 'Logs' } 'Application is still running'
+    Assert-FileContains $logFile 'log'
+
+    $env:FASTAPI_PORT = '0'
+    Assert-Throws { Assert-ApplicationStopped } 'FASTAPI_PORT must be a TCP port'
+    $env:FASTAPI_PORT = $null
+    $env:UI_PORT = '65536'
+    Assert-Throws { Assert-ApplicationStopped } 'UI_PORT must be a TCP port'
+}
+
 function Test-RemoveLogs {
     Reset-Fixture
     $logs = Join-Path $script:DataRoot 'logs'
@@ -803,6 +850,8 @@ try {
     Test-EnvironmentDatabaseIndependence
     Test-DeclinedAndNoninteractiveActions
     Test-RunningApplicationGuards
+    Test-PortLookupFallback
+    Test-MaintenanceWithoutPortConfiguration
     Test-RemoveLogs
     Test-ClearCache
     Test-CleanupDryRunAndPathValidation

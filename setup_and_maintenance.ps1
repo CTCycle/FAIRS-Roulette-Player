@@ -1198,14 +1198,24 @@ function Build-Frontend {
     Invoke-FrontendBuild
 }
 
-function Get-PortProcessIds([int]$Port) {
+function Get-ConfiguredPort([string]$VariableName) {
+    $value = [Environment]::GetEnvironmentVariable($VariableName, 'Process')
+    if ([string]::IsNullOrWhiteSpace($value)) { return }
+    $port = 0
+    if (-not [int]::TryParse($value, [ref]$port) -or $port -lt 1 -or $port -gt 65535) {
+        throw "$VariableName must be a TCP port from 1 to 65535."
+    }
+    return $port
+}
+
+function Get-PortProcessIds([ValidateRange(1, 65535)][int]$Port) {
     try {
         $owners = @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction Stop |
-            Select-Object -ExpandProperty OwningProcess | Sort-Object -Unique)
+            Select-Object -ExpandProperty OwningProcess | Where-Object { $_ -gt 0 } | Sort-Object -Unique)
         if ($owners.Count -gt 0) { return @($owners | ForEach-Object { [int]$_ }) }
     } catch { }
 
-    $listeners = netstat.exe -ano | Select-String -Pattern ":$Port\s+.*(?:LISTENING|IN ASCOLTO)\s+(\d+)\s*$"
+    $listeners = netstat.exe -ano -p tcp | Select-String -Pattern "^\s*TCP\s+\S+:$Port\s+\S+\s+(?:LISTENING|IN\s+ASCOLTO)\s+([1-9]\d*)\s*$"
     return @($listeners | ForEach-Object {
         if ($_.Matches.Count) { [int]$_.Matches[0].Groups[1].Value }
     } | Sort-Object -Unique)
@@ -1392,16 +1402,20 @@ function Get-ApplicationProcessRecords {
 }
 
 function Assert-ApplicationStopped {
-    $fastApiPort = [int]$env:FASTAPI_PORT
-    $ports = @($fastApiPort)
-    $uiPort = 0
-    if ([int]::TryParse([string]$env:UI_PORT, [ref]$uiPort) -and $uiPort -gt 0 -and $uiPort -ne $fastApiPort) {
-        $ports += $uiPort
+    $fastApiPort = Get-ConfiguredPort 'FASTAPI_PORT'
+    $uiPort = Get-ConfiguredPort 'UI_PORT'
+    $ports = @($fastApiPort, $uiPort | Where-Object { $null -ne $_ } | Sort-Object -Unique)
+    $processIds = @($ports | ForEach-Object { Get-PortProcessIds $_ } | Sort-Object -Unique)
+    if ($processIds.Count -gt 0) {
+        throw "Application is still running on configured port(s). Close the application terminal first. PIDs: $($processIds -join ', ')."
     }
-    $processIds = @($ports | ForEach-Object { Get-PortProcessIds ([int]$_) }) | Sort-Object -Unique
-    if ($processIds.Count -eq 0) { return }
 
-    throw "Application is still running on configured port(s). Close the application terminal first. PIDs: $($processIds -join ', ')."
+    if ($null -eq $fastApiPort) {
+        $processIds = @(Get-ApplicationProcessRecords | Select-Object -ExpandProperty ProcessId)
+        if ($processIds.Count -gt 0) {
+            throw "Application is still running. Close the application terminal first. PIDs: $($processIds -join ', ')."
+        }
+    }
 }
 
 function Assert-SingleWorkerConfiguration {
@@ -1423,7 +1437,7 @@ function Start-Application {
     $portPreflightStarted = $launchStopwatch.ElapsedMilliseconds
     try {
         Import-DotEnv
-        $fastApiPort = [int]$env:FASTAPI_PORT
+        $fastApiPort = Get-ConfiguredPort 'FASTAPI_PORT'
         $portPreflightReady = Resolve-LaunchPortConflicts -BackendPort $fastApiPort
         if ($portPreflightReady) { Assert-SingleWorkerConfiguration }
     } finally {
@@ -2272,7 +2286,6 @@ function Show-Menu {
             }
             if (-not $script:LauncherInteractive) { break }
         } catch {
-            Write-Fatal $_.Exception.Message
             if (-not $script:LauncherInteractive) { exit 1 }
         }
         Wait-ForMenu
