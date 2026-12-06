@@ -1,6 +1,6 @@
 ## Testing And Quality
 
-Last updated: 2026-11-23
+Last updated: 2026-12-06
 
 ## Quality Baseline
 
@@ -88,7 +88,7 @@ The Chromium JUnit output reported 7 tests, 0 failures, 0 errors, and 0 skips. I
 
 - Run the smallest relevant test slice first.
 - Use broader checks when shared infrastructure or startup flow changes.
-- Treat `assets/QA/` as an ignored transient output path for runner logs, JUnit results, traces, and screenshots; it is not a durable evidence store.
+- Test runners write generated JUnit results, traces, screenshots, and scratch fixtures to the ignored `runtimes/cache/qa/` directory.
 - After a validation slice, synthesize the result, limitation, defect history, exact revision, and follow-up into the project status ledger. Keep only source tests, implementation docs, hosted CI links, and approved product figures as durable traceability.
 - Do not leave temporary logs, screenshots, or validation scraps scattered through the repository.
 
@@ -104,7 +104,7 @@ For every slice use:
 
 `Inspect → Execute → Observe → Diagnose → Fix → Retest → Regress → Record`
 
-Record only scenarios actually executed, the exact source revision, environment, stable issue IDs, classification, root cause, remediation, adjacent regression, evidence paths, and remaining gaps. Browser evidence includes the rendered state, console errors, failed network requests, backend errors, and screenshots for failures. DOM roles, accessibility-tree text, and visible feedback do not prove spoken screen-reader output; a spoken accessibility claim requires a user-controlled Windows Narrator/Speech Recap observation. Persistence/model evidence also includes database state and dataset, checkpoint, session, or job identifiers. Store transient runner output under `assets/QA/` only as needed during execution, then move the durable conclusion and limitation into the tracked ledger and remove redundant artifacts.
+Record only scenarios actually executed, the exact source revision, environment, stable issue IDs, classification, root cause, remediation, adjacent regression, evidence paths, and remaining gaps. Browser evidence includes the rendered state, console errors, failed network requests, backend errors, and screenshots for failures. DOM roles, accessibility-tree text, and visible feedback do not prove spoken screen-reader output; a spoken accessibility claim requires a user-controlled Windows Narrator/Speech Recap observation. Persistence/model evidence also includes database state and dataset, checkpoint, session, or job identifiers. Use `runtimes/cache/qa/` for transient output and record durable conclusions and limitations in the tracked documentation.
 
 The first active tier is Tier 0:
 
@@ -132,6 +132,19 @@ On documentation-only commit `1868ed10207ec5316555b7a185c1c806de3215e6`, the fir
 ### 2026-11-23 v3.6.4 patch QA
 
 The standard runner needs a seeded data root: datasets 1–4 (160 rows), dataset 5 `val00_training_lineage` (120 rows), and checkpoints `val00_lineage_20260921` plus `val15_strategy_20260923` (the latter trained with dynamic betting and the strategy model). Unseeded, stored-dataset E2E cases fail on `Training dataset '5' was not found`. Seeded, the runner passed 258 Python cases (5 PostgreSQL skips), Vitest 11/11, Playwright 10/10, build, and Ruff. The 1100px/1099px captures described above predate the removal of the minimum-width notice; current viewport coverage is the 800px and 375px Playwright cases.
+
+### Historical live browser audit (2026-11-11)
+
+The live audit used `develop` at `2e43116d9b38af754a7c34fc04b8b88e2a9c4668`, a local isolated SQLite runtime, and synthetic data. The tested desktop path imported and persisted a 200-row CSV, completed fixed and dynamic Martingale CPU runs of 100 steps, persisted checkpoints, and opened a checkpoint in Inference with the selected dataset. Fixed bets, corrected outcomes and capital replay, Martingale suggestions, active session restoration, settings validation and persistence, and the help walkthroughs worked in the exercised flows. A long job cancelled at step zero and produced no checkpoint.
+
+| Historical finding | Observed result and follow-up |
+| --- | --- |
+| Training worker storage root | With a process-level `FAIRS_DATA_DIR` and a blank entry in `settings/.env`, the worker saved a checkpoint to the default root and the isolated UI did not list it. Setting the same root in `.env` made later checkpoints visible. Commit `aecc361` preserves the inherited value and added a configuration regression test. |
+| Stopped inference recovery | Refresh after Stop hid history and disabled Clear in both fixed and dynamic sessions. Commit `aecc361` added stopped-session storage and browser regression coverage. |
+| Narrow inference layout | At 375 px the history panel extended beyond the viewport without a page scroll path. Commit `aecc361` added narrow-layout styling and browser regression coverage. The later generated Chromium and Edge captures at 360 px belong to the current mocked viewport test. |
+| Validation and cancellation feedback | The API rejected invalid inputs, but raw validation paths and stale error text were visible. During cancellation the monitor showed Stopping and then appeared idle, while the API reported the cancelled terminal state. Commits `aecc361` and `5e4dfa0` changed error labels, wizard validation, and terminal training feedback. The original live audit predates those fixes. |
+
+All seven automated browser cases in the original audit stopped before assertions because Playwright required Chromium Headless Shell 1243 and the installed cache contained 1223. Deferred coverage included invalid CSV and XLSX submissions, drag-and-drop, checkpoint resume/delete, dataset removal, live PostgreSQL switching, keyboard-only interaction, and screen-reader output. The isolated server and preview were stopped and the original environment configuration was restored.
 
 ## Related Files
 

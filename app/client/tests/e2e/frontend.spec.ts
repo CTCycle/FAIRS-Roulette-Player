@@ -350,7 +350,7 @@ test('Database fields stay as a draft until the explicit switch action', async (
 })
 
 test('layout adapts to narrow viewports without a minimum-width gate', async ({ page }) => {
-    const evidenceRoot = path.resolve(process.cwd(), '..', '..', 'assets', 'QA')
+    const evidenceRoot = path.resolve(process.cwd(), '..', '..', 'runtimes', 'cache', 'qa')
     await mkdir(evidenceRoot, { recursive: true })
     const browserProfile = process.env.FRONTEND_E2E_BROWSER_CHANNEL === 'msedge' ? 'edge' : 'chromium'
     await page.setViewportSize({ width: 360, height: 740 })

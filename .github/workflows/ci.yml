@@ -55,7 +55,7 @@ jobs:
         working-directory: app/server
         run: uv sync --locked --extra test
       - name: Ruff
-        run: uv --project app/server run ruff check --cache-dir "$RUFF_CACHE_DIR" --exclude app/tests/assets/QA app/server app/tests
+        run: uv --project app/server run ruff check --cache-dir "$RUFF_CACHE_DIR" app/server app/tests
       - name: Unit tests
         run: uv --project app/server run pytest -q app/tests/unit -o cache_dir="$PYTEST_CACHE_DIR" --basetemp="$PYTEST_BASETEMP_DIR"
       - name: Alembic history and model consistency
@@ -125,8 +125,6 @@ jobs:
       - name: Production build
         working-directory: app/client
         run: npm run build
-      - name: Prepare frontend QA output
-        run: mkdir -p assets/QA
       - name: Start frontend preview
         shell: bash
         working-directory: app/client
@@ -159,10 +157,9 @@ jobs:
         with:
           name: frontend-validation-evidence
           path: |
-            assets/QA/frontend-e2e-junit-chromium.xml
-            assets/QA/frontend-e2e-artifacts/
-            assets/QA/frontend-viewport-1100-chromium.png
-            assets/QA/frontend-viewport-1099-chromium.png
+            runtimes/cache/qa/frontend-e2e-junit-chromium.xml
+            runtimes/cache/qa/frontend-e2e-artifacts/
+            runtimes/cache/qa/frontend-viewport-360-chromium.png
           if-no-files-found: warn
 
   windows-launcher-maintenance:

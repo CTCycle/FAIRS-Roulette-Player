@@ -627,7 +627,6 @@ function Get-CacheCleanupTargets {
         } catch { Add-CleanupDiscoverySkip "$serverDir (build-artifact discovery skipped: $($_.Exception.Message))" }
     }
     Add-KnownTemporaryTargets -Targets $targets
-    Add-QaOutputTargets -Targets $targets
     $uniqueTargets = @(Remove-DuplicateCleanupTargets -Targets @($targets))
     Assert-NoPersistentDataTreeOverlap -Targets $uniqueTargets
     Assert-NoDatabaseCleanupOverlap -Targets $uniqueTargets
@@ -694,28 +693,6 @@ function Add-KnownTemporaryTargets {
                 }
             }
         }
-    }
-}
-
-function Add-QaOutputTargets {
-    param([Collections.Generic.List[object]]$Targets)
-    $qaRoot = Join-Path $repoRoot 'assets\QA'
-    Add-CleanupTargetIfPresent $Targets (Join-Path $qaRoot 'frontend-e2e-artifacts') $qaRoot
-    if ((Test-Path -LiteralPath $qaRoot -PathType Container) -and (Test-CleanupDirectorySafeToScan -Path $qaRoot)) {
-        try {
-            $qaOutputPatterns = @(
-                'frontend-e2e-junit-*.xml', 'frontend-viewport-1100-*.png', 'frontend-viewport-1099-*.png',
-                'fairs_startup_loading.png', 'fairs_startup_loading_*x*.png',
-                'val12-inference-history-replay.png', 'val13-inference-replacement-rollback.png',
-                'val14-inference-restart-recovered.png', 'val15-strategy-suggestion.png', 'val17-*.png'
-            )
-            foreach ($file in @(Get-ChildItem -LiteralPath $qaRoot -File -Force -ErrorAction Stop | Where-Object {
-                $candidateName = $_.Name
-                @($qaOutputPatterns | Where-Object { $candidateName -like $_ }).Count -gt 0
-            })) {
-                [void]$Targets.Add((New-CleanupTarget -Path $file.FullName -AllowedRoot $qaRoot -Mode 'File'))
-            }
-        } catch { Add-CleanupDiscoverySkip "$qaRoot (test-output discovery skipped: $($_.Exception.Message))" }
     }
 }
 

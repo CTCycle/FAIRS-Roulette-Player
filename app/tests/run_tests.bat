@@ -291,7 +291,6 @@ if "%HAS_FRONTEND_E2E%"=="1" (
     )
 
     echo [STEP] Running frontend E2E tests...
-    if not exist "%PROJECT_ROOT%\assets\QA" mkdir "%PROJECT_ROOT%\assets\QA"
     set "FRONTEND_E2E_BASE_URL=%APP_TEST_FRONTEND_URL%"
     call "%NPM_CMD%" --prefix "%CLIENT_DIR%" run test:e2e --if-present
     if errorlevel 1 (

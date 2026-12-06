@@ -1,6 +1,6 @@
 ## Architecture Findings And Remediation
 
-Last updated: 2026-10-21
+Last updated: 2026-12-06
 
 ## Audit Objective
 
@@ -144,3 +144,17 @@ The campaign is tracked by the consolidated, code-backed gate register in [`../p
 The target architecture is the current architecture after this remediation: one local layered monolith, one explicit owner per responsibility, strict failure for unsupported old states, and a single current database baseline.
 
 No permanent runtime compatibility layer is retained solely because an older implementation once existed.
+
+## Historical Memory Audit (2026-11-22)
+
+The audit baseline was `ee1100d` on Windows. The preserved measurements used an isolated SQLite runtime, synthetic upload and training workloads, Edge, and sampled process-tree private memory. Commit `4cc9455` landed changes to upload spooling and ingestion, training allocations, inference state, and optional library initialization.
+
+| Recorded run | Backend private memory at end of idle | Backend private memory during or after workload | Scope |
+| --- | ---: | ---: | --- |
+| Three completed baseline workload runs | 1,433–1,434 MiB | 2,200–2,234 MiB at end of cleanup | Typical and heavy uploads/training, near-limit CSV, inference up to 16 concurrent sessions, history, failure, and cancellation. One run included CUDA training and cleanup. |
+| Baseline soak | 1,435 MiB | 2,160 MiB peak in the extended phase, 2,158 MiB at end of cleanup | 216 completed cycles. |
+| Final soak | 470 MiB | 2,187 MiB peak in the extended phase, 2,185 MiB at end of cleanup | 234 completed cycles. |
+
+The final soak shows lower idle memory, while the sampled extended-phase peak and end-of-cleanup values remained broadly similar. Cycle counts differ and the final sample lacks an exact candidate SHA, so these records do not establish a repeatable throughput or peak-memory improvement. The baseline heavy history rendered 1,000 rows after reload and a session snapshot following a next-round action transferred roughly 202–204 kB. The completed soak reports do not supply a matching candidate measurement for that workload.
+
+Early baseline attempts ended in a training wait timeout and a database recovery response. The intermediate candidate soak ended in a connection refusal before the extended phase. The completed report records show that owned process IDs and listener ports were released. Disposable PostgreSQL cluster logs establish cluster shutdown. Cluster logs alone cannot establish the PostgreSQL conformance result.

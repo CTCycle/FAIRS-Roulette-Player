@@ -591,8 +591,9 @@ def test_inference_session_recovers_live_and_expires_after_backend_restart(
             page.screenshot(
                 path=str(
                     PROJECT_ROOT
-                    / "assets"
-                    / "QA"
+                    / "runtimes"
+                    / "cache"
+                    / "qa"
                     / "val14-inference-restart-recovered.png"
                 ),
                 full_page=True,

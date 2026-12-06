@@ -33,7 +33,7 @@ from test_training_api import (
 """Current-revision desktop evidence for the Training, Inference, and Settings pages."""
 
 
-QA_ROOT = Path(__file__).resolve().parents[3] / "assets" / "QA"
+QA_ROOT = Path(__file__).resolve().parents[3] / "runtimes" / "cache" / "qa"
 
 
 ###############################################################################

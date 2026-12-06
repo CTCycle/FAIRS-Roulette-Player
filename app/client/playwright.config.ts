@@ -13,9 +13,9 @@ export default defineConfig({
     workers: 1,
     reporter: [
         ['list'],
-        ['junit', { outputFile: `../../assets/QA/frontend-e2e-junit-${browserProfile}.xml` }],
+        ['junit', { outputFile: `../../runtimes/cache/qa/frontend-e2e-junit-${browserProfile}.xml` }],
     ],
-    outputDir: '../../assets/QA/frontend-e2e-artifacts',
+    outputDir: '../../runtimes/cache/qa/frontend-e2e-artifacts',
     use: {
         baseURL,
         browserName: 'chromium',

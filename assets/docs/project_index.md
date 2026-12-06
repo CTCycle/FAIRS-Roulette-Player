@@ -1,6 +1,6 @@
 ## Project Overview
 
-Last updated: 2026-11-23
+Last updated: 2026-12-06
 
 ## Purpose
 
@@ -32,7 +32,7 @@ The documentation set is synchronized with the current codebase: local Windows w
   - Master index, navigation rules, and documentation handling policy.
 - `project_status_ledger.md`
   - Canonical current operational status catalog for implemented, working, partial, broken, blocked, unvalidated, absent, and deprecated project capabilities.
-  - Update after implementation changes, meaningful validation, regressions, blocker changes, and issue remediation; keep detailed evidence in architecture, coding, runtime, UI, operations, test, or QA documents.
+  - Update after implementation changes, meaningful validation, regressions, blocker changes, and issue remediation; keep detailed evidence in the relevant topic documents. Generated artifacts use `runtimes/cache/qa/`.
 
 ### Architecture
 
@@ -45,7 +45,7 @@ The documentation set is synchronized with the current codebase: local Windows w
 - `architecture/persistence.md`
   - Database backends, tables, persisted files, and runtime storage surfaces.
 - `architecture/findings_and_remediation.md`
-  - Evidence-backed architecture findings, target state, and prioritized remediation roadmap.
+  - Evidence-backed architecture findings, target state, prioritized remediation roadmap, and historical memory measurements.
 
 ### Coding
 
@@ -54,7 +54,7 @@ The documentation set is synchronized with the current codebase: local Windows w
 - `coding/typescript.md`
   - TypeScript architecture, React patterns, frontend state, and UI implementation rules.
 - `coding/testing_and_quality.md`
-  - Testing layout, linting, type discipline, and change-quality expectations.
+  - Testing layout, linting, type discipline, change-quality expectations, and the historical browser QA evidence.
 - `coding/windows_automation.md`
   - PowerShell conventions for the Windows-first launcher and its helper scripts.
 

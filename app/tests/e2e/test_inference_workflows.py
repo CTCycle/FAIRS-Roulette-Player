@@ -584,8 +584,9 @@ def test_learned_strategy_suggestion_applies_without_advancing_pending_step(
             path=str(
                 Path(__file__).resolve().parents[2]
                 / ".."
-                / "assets"
-                / "QA"
+                / "runtimes"
+                / "cache"
+                / "qa"
                 / "val15-strategy-suggestion.png"
             ),
             full_page=True,

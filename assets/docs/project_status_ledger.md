@@ -1,12 +1,12 @@
 ## Project Status Ledger
 
-Last updated: 2026-11-23
+Last updated: 2026-12-06
 
 ## Purpose and authority
 
 This document is the canonical catalog of the current operational state of FAIRS. It summarizes implementation status, meaningful validation evidence, limitations, blockers, historical findings, and required revalidation. Architecture, implementation, test, and remediation documents remain authoritative for their own subjects; this ledger is the authority for cross-cutting status and validation-gate disposition.
 
-The durable conclusions formerly distributed across `assets/QA` reports, logs, screenshots, and fixtures have been synthesized into this ledger. The ignored `assets/QA/` path remains only as a transient output location for local runners and CI; it is not a documentation source and accumulated artifacts must not be treated as current evidence after a run.
+The durable conclusions formerly distributed across `assets/QA` reports, logs, screenshots, and fixtures have been synthesized into this ledger. Generated runner output now uses the ignored `runtimes/cache/qa/` directory. The [historical browser audit](coding/testing_and_quality.md#historical-live-browser-audit-2026-11-11) and [memory measurements](architecture/findings_and_remediation.md#historical-memory-audit-2026-11-22) retain their original validation scope.
 
 This change removes the runtime-settings and `.env` database importers, the checkpoint conversion utility, and the retired Alembic history. Fresh databases use the `0001_current_schema` baseline; databases at removed revisions fail closed without modification. Current API routes and active security and recovery behavior remain unchanged.
 
@@ -239,4 +239,4 @@ These entries provide provenance without making obsolete findings look active.
 
 ## Evidence and linking policy
 
-The ledger records portable conclusions, exact revisions, meaningful counts, limitations, historical contradictions, and follow-up. Long raw logs, repeated screenshots, disposable databases/checkpoints, browser traces, and temporary caches are not durable documentation. Current evidence should point to source tests, implementation docs, hosted CI, or the approved product figure; transient runner output may be generated under the ignored `assets/QA/` path and should be removed or regenerated rather than linked as a source of truth. Browser roles, accessibility-tree text, and visible feedback do not prove spoken screen-reader output; record a user-controlled Narrator/Speech Recap observation separately. When a detailed artifact is retired, its unique defect, limitation, result, and provenance must remain represented here.
+The ledger records portable conclusions, exact revisions, meaningful counts, limitations, historical contradictions, and follow-up. Long raw logs, repeated screenshots, disposable databases/checkpoints, browser traces, and temporary caches are not durable documentation. Current evidence should point to source tests, implementation docs, hosted CI, or the approved product figure; transient runner output uses the ignored `runtimes/cache/qa/` path. Clear Cache or the standard uninstall removes it. Browser roles, accessibility-tree text, and visible feedback do not prove spoken screen-reader output; record a user-controlled Narrator/Speech Recap observation separately. When a detailed artifact is retired, its unique defect, limitation, result, and provenance must remain represented here.

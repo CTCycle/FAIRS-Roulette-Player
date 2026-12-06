@@ -75,8 +75,8 @@ function Remove-SafeQaTree([string]$Path, [string]$RequiredPrefix) {
     if ([string]::IsNullOrWhiteSpace($Path)) { return }
     if (-not (Test-Path -LiteralPath $Path)) { return }
     $resolved = [IO.Path]::GetFullPath($Path)
-    $qaRoot = [IO.Path]::GetFullPath((Join-Path $script:RepositoryRoot 'assets\QA')).TrimEnd('\') + '\'
-    Assert-Condition ($resolved.StartsWith($qaRoot, [StringComparison]::OrdinalIgnoreCase)) "Refusing to remove a path outside assets/QA: '$resolved'."
+    $qaRoot = [IO.Path]::GetFullPath((Join-Path $script:RepositoryRoot 'runtimes\cache\qa')).TrimEnd('\') + '\'
+    Assert-Condition ($resolved.StartsWith($qaRoot, [StringComparison]::OrdinalIgnoreCase)) "Refusing to remove a path outside runtimes/cache/qa: '$resolved'."
     Assert-Condition ([IO.Path]::GetFileName($resolved).StartsWith($RequiredPrefix, [StringComparison]::OrdinalIgnoreCase)) "Refusing to remove an unexpected QA fixture path: '$resolved'."
     Remove-TreeWithoutFollowingLinks $resolved
 }
@@ -336,11 +336,10 @@ function Test-ClearCache {
     New-FixtureFile (Join-Path $script:clientDir 'node_modules\package-a\index.js') 'installed package'
     New-FixtureFile (Join-Path $script:clientDir 'tsconfig.tsbuildinfo') 'typescript build info'
     New-FixtureFile (Join-Path $script:repoRoot 'app\tests\unit\__pycache__\test.cpython-314.pyc') 'test bytecode'
-    New-FixtureFile (Join-Path $script:repoRoot 'assets\QA\frontend-e2e-artifacts\trace.zip') 'playwright trace'
-    New-FixtureFile (Join-Path $script:repoRoot 'assets\QA\frontend-e2e-junit-chromium.xml') 'playwright junit'
-    New-FixtureFile (Join-Path $script:repoRoot 'assets\QA\frontend-viewport-1100-chromium.png') 'viewport capture'
-    New-FixtureFile (Join-Path $script:repoRoot 'assets\QA\val17-training-active-1440x900.png') 'validation capture'
-    New-FixtureFile (Join-Path $script:repoRoot 'assets\QA\keep-note.txt') 'unknown QA file'
+    New-FixtureFile (Join-Path $script:runtimeCacheDir 'qa\frontend-e2e-artifacts\trace.zip') 'playwright trace'
+    New-FixtureFile (Join-Path $script:runtimeCacheDir 'qa\frontend-e2e-junit-chromium.xml') 'playwright junit'
+    New-FixtureFile (Join-Path $script:runtimeCacheDir 'qa\frontend-viewport-360-chromium.png') 'viewport capture'
+    New-FixtureFile (Join-Path $script:runtimeCacheDir 'qa\val17-training-active-1440x900.png') 'validation capture'
     New-FixtureFile (Join-Path $script:DataRoot '.database-config.json.1234567890.tmp') 'configuration temp'
     New-FixtureFile (Join-Path $script:DataRoot 'checkpoints\.broken.staging-0123456789abcdef0123456789abcdef\partial.bin') 'incomplete checkpoint'
     New-FixtureFile (Join-Path $script:DataRoot 'checkpoints\.saved_model.keras.0123456789abcdef0123456789abcdef.tmp.keras') 'checkpoint temp'
@@ -377,11 +376,10 @@ function Test-ClearCache {
     Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:clientDir 'tsconfig.tsbuildinfo'))) 'Clear cache left TypeScript build information.'
     Assert-FileContains (Join-Path $script:clientDir 'node_modules\package-a\index.js') 'installed package'
     Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:repoRoot 'app\tests\unit\__pycache__'))) 'Clear cache left test bytecode.'
-    Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:repoRoot 'assets\QA\frontend-e2e-artifacts'))) 'Clear cache left Playwright reports.'
-    Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:repoRoot 'assets\QA\frontend-e2e-junit-chromium.xml'))) 'Clear cache left Playwright JUnit output.'
-    Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:repoRoot 'assets\QA\frontend-viewport-1100-chromium.png'))) 'Clear cache left a generated frontend viewport screenshot.'
-    Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:repoRoot 'assets\QA\val17-training-active-1440x900.png'))) 'Clear cache left a generated validation screenshot.'
-    Assert-FileContains (Join-Path $script:repoRoot 'assets\QA\keep-note.txt') 'unknown QA file'
+    Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:runtimeCacheDir 'qa\frontend-e2e-artifacts'))) 'Clear cache left Playwright reports.'
+    Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:runtimeCacheDir 'qa\frontend-e2e-junit-chromium.xml'))) 'Clear cache left Playwright JUnit output.'
+    Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:runtimeCacheDir 'qa\frontend-viewport-360-chromium.png'))) 'Clear cache left a generated frontend viewport screenshot.'
+    Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $script:runtimeCacheDir 'qa\val17-training-active-1440x900.png'))) 'Clear cache left a generated validation screenshot.'
     foreach ($temporaryPath in @(
         (Join-Path $script:DataRoot '.database-config.json.1234567890.tmp'),
         (Join-Path $script:DataRoot 'checkpoints\.broken.staging-0123456789abcdef0123456789abcdef'),
@@ -654,7 +652,7 @@ function New-SleeperProcess([string]$ScriptPath) {
 
 function Test-StopApplicationProcesses {
     Reset-Fixture
-    $qaRoot = Join-Path $script:RepositoryRoot 'assets\QA'
+    $qaRoot = Join-Path $script:RepositoryRoot 'runtimes\cache\qa'
     $script:ProcessFixtureRoot = Join-Path $qaRoot ".scratch-val19-process-$PID-$([Guid]::NewGuid().ToString('N'))"
     $script:ProcessExternalRoot = Join-Path $qaRoot ".scratch-val19-external-$PID-$([Guid]::NewGuid().ToString('N'))"
     $childScript = Join-Path $script:ProcessFixtureRoot 'owned-child-sleeper.ps1'
@@ -751,7 +749,7 @@ Wait-Process -Id `$child.Id
 
 function Test-LauncherOwnedProcessTreeCleanup {
     Reset-Fixture
-    $qaRoot = Join-Path $script:RepositoryRoot 'assets\QA'
+    $qaRoot = Join-Path $script:RepositoryRoot 'runtimes\cache\qa'
     Remove-SafeQaTree $script:ProcessFixtureRoot '.scratch-val19-process-'
     $script:ProcessFixtureRoot = Join-Path $qaRoot ".scratch-val19-launch-$PID-$([Guid]::NewGuid().ToString('N'))"
     $childScript = Join-Path $script:ProcessFixtureRoot 'owned-child-sleeper.ps1'
@@ -790,7 +788,7 @@ Wait-Process -Id `$child.Id
 
 function Test-ExitedLauncherParentCleanup {
     Reset-Fixture
-    $qaRoot = Join-Path $script:RepositoryRoot 'assets\QA'
+    $qaRoot = Join-Path $script:RepositoryRoot 'runtimes\cache\qa'
     Remove-SafeQaTree $script:ProcessFixtureRoot '.scratch-val19-launch-'
     $script:ProcessFixtureRoot = Join-Path $qaRoot ".scratch-val19-launch-$PID-$([Guid]::NewGuid().ToString('N'))"
     $childScript = Join-Path $script:ProcessFixtureRoot 'orphaned-child-sleeper.ps1'

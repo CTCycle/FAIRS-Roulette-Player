@@ -75,8 +75,9 @@ class TestStartupFlow:
         page.screenshot(
             path=str(
                 Path(__file__).resolve().parents[3]
-                / "assets"
-                / "QA"
+                / "runtimes"
+                / "cache"
+                / "qa"
                 / "fairs_startup_loading.png"
             ),
             full_page=True,
@@ -207,7 +208,7 @@ class TestStartupFlow:
             )
 
         page.route("**/api/health", health_route)
-        qa_root = Path(__file__).resolve().parents[3] / "assets" / "QA"
+        qa_root = Path(__file__).resolve().parents[3] / "runtimes" / "cache" / "qa"
 
         for width, height in ((1440, 900), (1100, 800)):
             page.set_viewport_size({"width": width, "height": height})
@@ -968,7 +969,7 @@ class TestInferencePage:
             assert failed_requests == []
             assert failed_responses == []
 
-            qa_dir = Path(__file__).resolve().parents[3] / "assets" / "QA"
+            qa_dir = Path(__file__).resolve().parents[3] / "runtimes" / "cache" / "qa"
             page.screenshot(
                 path=str(qa_dir / "val12-inference-history-replay.png"),
                 full_page=True,
@@ -1241,7 +1242,7 @@ class TestInferencePage:
                 rows.nth(1), before_failure_snapshot["steps"][0]
             )
 
-            qa_dir = Path(__file__).resolve().parents[3] / "assets" / "QA"
+            qa_dir = Path(__file__).resolve().parents[3] / "runtimes" / "cache" / "qa"
             page.screenshot(
                 path=str(qa_dir / "val13-inference-replacement-rollback.png"),
                 full_page=True,
