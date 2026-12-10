@@ -7,6 +7,7 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
     [switch]$Launch,
+    [switch]$RebuildFrontend,
     [ValidateSet('Cache', 'Uninstall')]
     [string]$Action,
     [switch]$CompleteRemoval
@@ -71,7 +72,7 @@ $script:LauncherInteractive = -not [Console]::IsInputRedirected -and -not [Conso
 # -----------------------------------------------------------------------------
 $pythonVersion = '3.14.7'
 $dependencyStateSchemaVersion = 1
-$frontendBuildStateSchemaVersion = 1
+$frontendBuildStateSchemaVersion = 2
 $pythonUrl = "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-embed-amd64.zip"
 $nodeVersion = '22.13.0'
 $nodeArchiveName = "node-v$nodeVersion-win-x64"
@@ -1004,11 +1005,20 @@ function Read-FrontendBuildState {
     return $state
 }
 
+function Get-FrontendBuildArtifacts {
+    $distDir = Join-Path $clientDir 'dist'
+    $distPrefixLength = $distDir.TrimEnd('\').Length + 1
+    @(Get-ChildItem -LiteralPath $distDir -Recurse -File |
+            Where-Object { $_.FullName -ne $frontendBuildStatePath } |
+            ForEach-Object { $_.FullName.Substring($distPrefixLength) } | Sort-Object)
+}
+
 function Write-FrontendBuildState([string]$Fingerprint) {
     Write-JsonStateFile -Path $frontendBuildStatePath -State ([ordered]@{
             schema_version = $frontendBuildStateSchemaVersion
             fingerprint = $Fingerprint
             node_version = $nodeVersion
+            artifacts = @(Get-FrontendBuildArtifacts)
         })
 }
 
@@ -1020,8 +1030,17 @@ function Test-FrontendBuildReady {
         return $false
     }
     if ((Get-Item -LiteralPath $frontendEntry).Length -eq 0) { return $false }
-    if (-not (Get-ChildItem -LiteralPath $frontendAssets -File -ErrorAction SilentlyContinue | Select-Object -First 1)) {
-        return $false
+    # A partial or tampered dist can keep index.html; require every local
+    # script/stylesheet/icon it references to exist.
+    $indexMarkup = Get-Content -LiteralPath $frontendEntry -Raw
+    if ($indexMarkup -notmatch '(?i)<script\b[^>]*\bsrc\s*=') { return $false }
+    $frontendRoot = Split-Path -Parent $frontendEntry
+    foreach ($assetMatch in [regex]::Matches($indexMarkup, '(?i)\b(?:src|href)\s*=\s*["'']([^"'']+)["'']')) {
+        $reference = $assetMatch.Groups[1].Value
+        if ($reference -match '^(?i:https?:|data:|//|#)') { continue }
+        $relativePath = ($reference -split '[?#]', 2)[0].TrimStart('/')
+        if ([string]::IsNullOrWhiteSpace($relativePath)) { continue }
+        if (-not (Test-Path -LiteralPath (Join-Path $frontendRoot $relativePath) -PathType Leaf)) { return $false }
     }
     return $true
 }
@@ -1031,6 +1050,11 @@ function Test-FrontendBuildCurrent {
     try {
         $state = Read-FrontendBuildState
         if ($null -eq $state) { return $false }
+        # Lazy-loaded chunks are not referenced by index.html; check every recorded output file.
+        $distDir = Join-Path $clientDir 'dist'
+        foreach ($artifact in @($state.artifacts)) {
+            if (-not (Test-Path -LiteralPath (Join-Path $distDir $artifact) -PathType Leaf)) { return $false }
+        }
         return [string]$state.fingerprint -eq (Get-FrontendBuildFingerprint)
     } catch {
         return $false
@@ -1129,13 +1153,16 @@ function Sync-FrontendDependencies {
 function Invoke-FrontendBuild {
     Set-CacheEnvironment
     Remove-Item -LiteralPath $frontendBuildStatePath -Force -ErrorAction SilentlyContinue
+    # Fingerprint the inputs that are built, so edits made during the build stay stale.
+    $buildFingerprint = Get-FrontendBuildFingerprint
     Write-Step 'Building frontend.'
     Push-Location $clientDir
     try {
         & $npmCmd run build
         if ($LASTEXITCODE -ne 0) { throw "Frontend build failed with exit code $LASTEXITCODE." }
     } finally { Pop-Location }
-    Write-FrontendBuildState -Fingerprint (Get-FrontendBuildFingerprint)
+    if (-not (Test-FrontendBuildReady)) { throw 'Frontend build did not produce a complete dist output.' }
+    Write-FrontendBuildState -Fingerprint $buildFingerprint
 }
 
 function Install-Dependencies {
@@ -1172,6 +1199,7 @@ function Build-Frontend {
     Import-DotEnv
     Assert-ApplicationStopped
     Set-CacheEnvironment
+    if (-not (Test-FrontendDependenciesCurrent)) { Sync-FrontendDependencies }
     Invoke-FrontendBuild
 }
 
@@ -1459,8 +1487,11 @@ function Start-Application {
 
     $frontendBuildStarted = $launchStopwatch.ElapsedMilliseconds
     try {
-        if (-not (Test-FrontendBuildCurrent)) {
-            Write-Step 'Frontend source or build inputs changed; rebuilding frontend.'
+        if ($RebuildFrontend) {
+            Write-Step 'Frontend rebuild requested; rebuilding frontend.'
+            Invoke-FrontendBuild
+        } elseif (-not (Test-FrontendBuildCurrent)) {
+            Write-Step 'Frontend output is missing or incomplete, or build inputs changed; rebuilding frontend.'
             Invoke-FrontendBuild
         } else {
             Write-Ok 'Frontend build is current; skipped frontend build.'
@@ -2297,6 +2328,11 @@ if ($CompleteRemoval) {
 }
 if ($WhatIfPreference) {
     Write-Fatal 'Use -Action Cache -WhatIf or -Action Uninstall -WhatIf to preview cleanup targets.'
+    exit 2
+}
+
+if ($RebuildFrontend -and -not $Launch) {
+    Write-Fatal 'Use -RebuildFrontend together with -Launch.'
     exit 2
 }
 
