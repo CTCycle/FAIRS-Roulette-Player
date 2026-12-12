@@ -146,7 +146,7 @@ function Reset-Fixture([int]$BackendPort = -1, [int]$FrontendPort = -1) {
 
 function Test-FrontendBuildFreshness {
     Reset-Fixture
-    $frontendBuildStatePath = Join-Path $clientDir 'dist\.fairs-build-state.json'
+    $script:frontendBuildStatePath = Join-Path $script:clientDir 'dist\.fairs-build-state.json'
     $sourceFile = Join-Path $clientDir 'src\main.ts'
     $entry = Join-Path $clientDir 'dist\assets\main.js'
     $chunk = Join-Path $clientDir 'dist\assets\lazy.js'
@@ -155,6 +155,10 @@ function Test-FrontendBuildFreshness {
     New-FixtureFile $entry
     New-FixtureFile $chunk
     Write-FrontendBuildState -Fingerprint (Get-FrontendBuildFingerprint)
+    Assert-Condition (Test-FrontendBuildReady) 'The fixture entry script did not resolve.'
+    $state = Read-FrontendBuildState
+    Assert-Condition ($null -ne $state) 'The fixture build state could not be read.'
+    Assert-Condition ($state.artifacts -contains 'assets\lazy.js') "Unexpected build inventory: $($state.artifacts -join ', ')"
     Assert-Condition (Test-FrontendBuildCurrent) 'An unchanged bundle was rejected.'
     New-FixtureFile $chunk ''
     Assert-Condition (-not (Test-FrontendBuildCurrent)) 'An empty lazy chunk was accepted.'
