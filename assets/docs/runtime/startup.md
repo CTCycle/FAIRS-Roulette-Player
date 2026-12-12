@@ -1,6 +1,6 @@
 ## Startup
 
-Last updated: 2026-10-22
+Last updated: 2026-12-12
 
 ## Local Application Startup
 
@@ -36,6 +36,8 @@ Production launch checks `FASTAPI_PORT` before runtime, dependency, or build wor
 The launcher validates each prepared portable runtime once per startup. Backend and frontend dependency readiness are independent: backend state is recorded at `app/server/.venv/.fairs-install-state.json` after a successful `uv sync`, while frontend state is recorded at `app/client/node_modules/.fairs-install-state.json` after a successful `npm ci`. Each state fingerprint covers its lock/project files and the launcher runtime baseline; a lightweight FastAPI/Uvicorn import remains the backend integrity check.
 
 Frontend freshness is content-based rather than timestamp-based. The launcher hashes the exact production build inputs (`index.html`, package manifests, TypeScript configuration, `vite.config.ts`, and regular files under `src` and `public`) with SHA-256, together with the build-state schema and Node.js baseline. A successful build publishes `app/client/dist/.fairs-build-state.json`; missing or malformed state, changed content, a changed Node baseline, or incomplete output triggers a rebuild. The build state is never published after a failed build. README, lint configuration, and arbitrary file timestamps do not invalidate the production bundle under the current Vite configuration.
+
+Use `.\start_on_windows.bat -RebuildFrontend` to force a build at launch. The first launch after upgrading from v3.6.4 refreshes the build inventory. Later launches check local HTML references and every recorded file, including lazy-loaded chunks. Missing files or empty JavaScript and CSS outputs invalidate the cached build.
 
 ## Cache Ownership
 

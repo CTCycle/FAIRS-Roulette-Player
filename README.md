@@ -52,7 +52,7 @@ Windows is the supported launcher platform. From the repository root in PowerShe
 .\start_on_windows.bat
 ```
 
-The batch launcher uses Windows PowerShell 5.1 to prepare local runtimes and dependencies, build the web client when needed, and open the application. Run powershell .\setup_and_maintenance.ps1 to open the setup and maintenance menu. It needs internet access to download missing runtimes or packages. The default address is `http://127.0.0.1:8890/`. Keep the launcher console open while using FAIRS; press **Ctrl+C** there to stop it.
+The batch launcher uses Windows PowerShell 5.1 to prepare local runtimes and dependencies, build the web client when needed, and open the application. Use `.\start_on_windows.bat -RebuildFrontend` to force a rebuild. Run `powershell .\setup_and_maintenance.ps1` to open the setup and maintenance menu. It needs internet access to download missing runtimes or packages. The default address is `http://127.0.0.1:8890/`. Keep the launcher console open while using FAIRS; press **Ctrl+C** there to stop it.
 
 ## Configuration
 
