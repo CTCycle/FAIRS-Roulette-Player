@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -326,8 +326,8 @@ def _copy_inference_restart_fixture(data_root: Path) -> Path:
 def _persisted_inference_session(
     database_path: Path, session_id: str
 ) -> tuple[tuple[object, ...], list[tuple[object, ...]]]:
-    with sqlite3.connect(
-        f"{database_path.resolve().as_uri()}?mode=ro", uri=True
+    with closing(
+        sqlite3.connect(f"{database_path.resolve().as_uri()}?mode=ro", uri=True)
     ) as database:
         session = database.execute(
             """
@@ -361,7 +361,7 @@ def _training_summary(client: httpx.Client) -> list[dict[str, object]]:
 ###############################################################################
 def _assert_alembic_head(database_path: Path) -> None:
     database_uri = f"{database_path.resolve().as_uri()}?mode=ro"
-    with sqlite3.connect(database_uri, uri=True) as connection:
+    with closing(sqlite3.connect(database_uri, uri=True)) as connection:
         revision = connection.execute(
             "SELECT version_num FROM alembic_version"
         ).fetchone()
