@@ -1006,11 +1006,12 @@ function Read-FrontendBuildState {
 }
 
 function Get-FrontendBuildArtifacts {
-    $distDir = Join-Path $clientDir 'dist'
-    $distPrefixLength = $distDir.TrimEnd('\').Length + 1
+    # FileInfo expands Windows short paths. Use the same representation for the prefix.
+    $distDir = (Get-Item -LiteralPath (Join-Path $clientDir 'dist')).FullName
+    $distPrefixLength = $distDir.Length + 1
     @(Get-ChildItem -LiteralPath $distDir -Recurse -File |
-            Where-Object { $_.FullName -ne $frontendBuildStatePath } |
-            ForEach-Object { $_.FullName.Substring($distPrefixLength) } | Sort-Object)
+            ForEach-Object { $_.FullName.Substring($distPrefixLength) } |
+            Where-Object { $_ -ne '.fairs-build-state.json' } | Sort-Object)
 }
 
 function Write-FrontendBuildState([string]$Fingerprint) {
