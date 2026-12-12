@@ -1049,11 +1049,12 @@ function Test-FrontendBuildCurrent {
     if (-not (Test-FrontendBuildReady)) { return $false }
     try {
         $state = Read-FrontendBuildState
-        if ($null -eq $state) { return $false }
+        if ($null -eq $state -or $state.artifacts -isnot [array] -or $state.artifacts.Count -eq 0) { return $false }
         # Lazy-loaded chunks are not referenced by index.html; check every recorded output file.
         $distDir = Join-Path $clientDir 'dist'
         foreach ($artifact in @($state.artifacts)) {
-            if (-not (Test-Path -LiteralPath (Join-Path $distDir $artifact) -PathType Leaf)) { return $false }
+            $file = Get-Item -LiteralPath (Join-Path $distDir $artifact) -ErrorAction Stop
+            if ($file.PSIsContainer -or ($file.Length -eq 0 -and $file.Extension -in '.js', '.css')) { return $false }
         }
         return [string]$state.fingerprint -eq (Get-FrontendBuildFingerprint)
     } catch {

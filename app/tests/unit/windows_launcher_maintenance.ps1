@@ -144,6 +144,29 @@ function Reset-Fixture([int]$BackendPort = -1, [int]$FrontendPort = -1) {
     $script:LauncherInteractive = $false
 }
 
+function Test-FrontendBuildFreshness {
+    Reset-Fixture
+    $frontendBuildStatePath = Join-Path $clientDir 'dist\.fairs-build-state.json'
+    $sourceFile = Join-Path $clientDir 'src\main.ts'
+    $entry = Join-Path $clientDir 'dist\assets\main.js'
+    $chunk = Join-Path $clientDir 'dist\assets\lazy.js'
+    New-FixtureFile $sourceFile
+    New-FixtureFile (Join-Path $clientDir 'dist\index.html') '<script src="/assets/main.js"></script>'
+    New-FixtureFile $entry
+    New-FixtureFile $chunk
+    Write-FrontendBuildState -Fingerprint (Get-FrontendBuildFingerprint)
+    Assert-Condition (Test-FrontendBuildCurrent) 'An unchanged bundle was rejected.'
+    New-FixtureFile $chunk ''
+    Assert-Condition (-not (Test-FrontendBuildCurrent)) 'An empty lazy chunk was accepted.'
+    Remove-Item -LiteralPath $chunk
+    Assert-Condition (-not (Test-FrontendBuildCurrent)) 'A missing lazy chunk was accepted.'
+    New-FixtureFile $chunk
+    New-FixtureFile $sourceFile 'changed'
+    Assert-Condition (-not (Test-FrontendBuildCurrent)) 'A source edit did not invalidate the bundle.'
+    Remove-Item -LiteralPath $entry
+    Assert-Condition (-not (Test-FrontendBuildReady)) 'A missing entry script was accepted.'
+}
+
 function Test-EnvironmentDatabaseIndependence {
     Reset-Fixture
     @(
@@ -845,6 +868,7 @@ $testableSource = $testableSource.Replace('$repoRoot = $PSScriptRoot', '$repoRoo
 . ([scriptblock]::Create($testableSource))
 
 try {
+    Test-FrontendBuildFreshness
     Test-EnvironmentDatabaseIndependence
     Test-DeclinedAndNoninteractiveActions
     Test-RunningApplicationGuards
